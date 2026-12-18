@@ -4,7 +4,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 
 export interface Cat { id: number; name: string; description: string | null; }
 export interface MediaItem { category_id: number; label: string | null; caption: string | null; kind: string; path: string; }
-export const LABELS: Record<string, string> = { votacion_1: 'Nominaciones', resultado_1: 'Nominados', votacion_2: 'Votación final', resultado_2: 'Ganadores', admin: 'Admin' };
+export const LABELS: Record<string, string> = { votacion_1: 'Nominaciones', resultado_1: 'Nominados', votacion_2: 'Votación final', resultado_2: 'Ganadores', admin: 'Admin', medios: 'Medios' };
 export const group = <T extends Record<string, any>>(rows: T[], key: keyof T) =>
   rows.reduce((o, r) => ((o[r[key]] ||= []).push(r), o), {} as Record<number, T[]>);
 
@@ -18,7 +18,7 @@ export class Api {
   tab = signal('');
   tabs = computed(() => {
     const t = ['votacion_1', 'resultado_1', 'votacion_2', 'resultado_2'].filter(k => this.pages()[k]);
-    return this.me()?.role === 'admin' ? [...t, 'admin'] : t;
+    return this.me()?.role === 'admin' ? [...t, 'admin', 'medios'] : t;
   });
   current = computed(() => (this.tabs().includes(this.tab()) ? this.tab() : this.tabs()[0] ?? ''));
 
@@ -38,6 +38,14 @@ export class Api {
     } catch (e) { this.code = ''; throw e; }
   }
   logout() { this.code = ''; try { localStorage.removeItem('ca_code'); } catch { /* */ } this.me.set(null); this.tab.set(''); }
+  async refresh() {
+    if (!this.code) return;
+    try { const d = await this.rpc('bootstrap'); this.pages.set(d.pages ?? {}); this.cats.set(d.cats); } catch { /* se reintenta en el siguiente ciclo */ }
+  }
+  async upload(path: string, file: File) {
+    const { error } = await this.sb.storage.from('resultados').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' });
+    if (error) throw new Error(error.message);
+  }
   async setPage(name: string, on: boolean) {
     await this.rpc('admin_set_page', { p_name: name, p_on: on });
     this.pages.update(p => ({ ...p, [name]: on }));

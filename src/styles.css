@@ -35,3 +35,49 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 .media{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem;margin-top:1rem}
 .media figure{margin:0}.media img,.media video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
 .media figcaption{color:var(--mute);font-size:.9rem;margin-top:.3rem}.media figcaption b{color:var(--ink)}
+.pw{position:relative}.pw input{padding-right:3.2rem}
+.pw .eye{position:absolute;right:.35rem;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--ink);font-size:1.2rem;cursor:pointer;padding:.3rem .5rem;border-radius:6px}
+.gbar{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;justify-content:space-between;background:var(--gold);color:#1a1405;border-radius:10px;padding:.7rem 1rem;margin-top:.5rem}
+.gbar .lnk{background:none;border:0;color:inherit;font:600 .9rem Manrope;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:.2rem}
+.gbar .lnk.big{font-size:1rem;font-weight:700}.gbar .lnk:disabled{opacity:.4;cursor:default}
+.gbar .cast{font-size:.9rem;letter-spacing:.04em;text-transform:uppercase}.gbar .cast b{font:700 1.2rem 'Bodoni Moda',serif}
+.hero{font-size:clamp(2.2rem,7vw,4.4rem);text-transform:uppercase;line-height:1.05;margin:1.6rem 0 .5rem}
+.sub{color:var(--mute);font-size:1.1rem;margin:0 0 1.6rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem}
+.fcard{color:var(--ink);text-align:left}
+.fcard .art{aspect-ratio:3/4;border-radius:10px;border:1px solid var(--line);background:linear-gradient(160deg,#2a2150,#120e22);display:grid;place-items:center;position:relative;overflow:hidden;transition:filter .3s,box-shadow .3s}
+.fcard .art span{font:700 4.5rem 'Bodoni Moda',serif;color:#5b4e8c}
+.fcard .art em{position:absolute;inset:auto 0 0;text-align:center;padding:.6rem;font-style:normal;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:rgba(23,19,42,.92);color:var(--mute)}
+.fcard:hover .art{border-color:var(--gold)}
+.fcard.sel .art{border-color:var(--gold);box-shadow:0 0 30px rgba(224,184,92,.55)}.fcard.sel .art em{background:var(--gold);color:#1a1405}
+.fcard.dim .art{filter:grayscale(1) brightness(.6)}
+.fcard strong{display:block;margin-top:.6rem;text-transform:uppercase;font-size:1.05rem}
+.allrow{width:100%;justify-content:space-between;background:none;color:var(--ink);font:inherit;text-align:left}
+.fcard .art{width:100%;padding:0;color:inherit;cursor:pointer;font:inherit}.fcard .art:disabled{cursor:default}
+.fcard .art .cv,.fcard .art .pv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fcard .art .pv{opacity:0;transition:opacity .25s}.fcard .art:hover .pv,.fcard .art:focus-visible .pv,.fcard .art.nocv .pv{opacity:1}
+.fcard .art .pl{position:absolute;left:.6rem;bottom:.6rem;width:2rem;height:2rem;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center;font-style:normal;font-size:.8rem}
+.fcard .art:hover .pl{opacity:0}
+.vbtn{width:100%;margin-top:.5rem;padding:.6rem;border-radius:8px;border:1px solid var(--gold);background:none;color:var(--gold);font:600 .95rem Manrope;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.vbtn.on{background:var(--gold);color:#1a1405}
+.viewer{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
+.vstage{flex:1;min-height:0;display:grid;place-items:center;position:relative}
+.vstage video,.vstage .vimg{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;cursor:pointer}
+.vclose{position:absolute;top:1rem;right:1rem;z-index:2;width:2.8rem;height:2.8rem;border-radius:50%;border:1px solid var(--line);background:rgba(23,19,42,.85);color:var(--ink);font-size:1.2rem;cursor:pointer}
+.vtitle{position:absolute;top:1.1rem;left:1.2rem;z-index:2;font:700 1.3rem 'Bodoni Moda',serif;color:var(--gold);text-transform:uppercase}
+.vnav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;background:rgba(23,19,42,.7);color:var(--ink);border:0;font-size:2.4rem;width:3rem;height:4rem;cursor:pointer;border-radius:8px}
+.vnav.l{left:.6rem}.vnav.r{right:.6rem}
+.vbar{display:flex;align-items:center;gap:.6rem;padding:.8rem 1rem;background:rgba(15,12,29,.95);border-top:1px solid var(--line)}
+.vbar button:not(.btn){background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:.5rem .8rem;font:inherit;cursor:pointer;white-space:nowrap}
+.vbar .rng{flex:1;accent-color:var(--gold);min-width:60px}.vbar .tm{color:var(--mute);font-variant-numeric:tabular-nums;font-size:.9rem}
+.hero.small{font-size:clamp(1.6rem,4vw,2.4rem);margin:2rem 0 1rem}
+.seg{display:flex;gap:.5rem;flex-wrap:wrap}.seg button{background:none;border:1px solid var(--line);color:var(--ink);padding:.5rem 1rem;border-radius:99px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:600}
+.fcard.drop .art{border-color:var(--gold);box-shadow:0 0 30px rgba(224,184,92,.6)}
+.thumbs{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem}
+.th{position:relative;width:54px;height:54px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#000}
+.th img,.th video{width:100%;height:100%;object-fit:cover;display:block}
+.th .x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;font-size:.7rem;cursor:pointer;line-height:1;padding:0}
+.upl{display:block;margin-top:.6rem;text-align:center;padding:.6rem;border-radius:8px;border:1px dashed var(--gold);color:var(--gold);cursor:pointer;font-weight:600;font-size:.9rem}
+.upl:hover,.upl:focus-within{background:rgba(224,184,92,.12)}.upl.busy{opacity:.7;cursor:progress}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
