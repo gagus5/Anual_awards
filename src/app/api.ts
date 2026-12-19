@@ -2,6 +2,8 @@ import { Injectable, computed, signal } from '@angular/core';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 
+const SESSION_MS = 30 * 60 * 1000;   // duración de la sesión: 30 minutos desde que se introduce el código
+
 export interface Cat { id: number; name: string; description: string | null; }
 export interface MediaItem { category_id: number; label: string | null; caption: string | null; kind: string; path: string; }
 export const mkey = (cat: number, name: string) => `${cat}|${name.trim().toLowerCase()}`;
@@ -18,6 +20,9 @@ export const group = <T extends Record<string, any>>(rows: T[], key: keyof T) =>
 export class Api {
   private sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   private code = '';
+  private exp = 0;                       // instante (ms) en que caduca la sesión de este navegador
+  private timer?: ReturnType<typeof setTimeout>;
+  expired = signal(false);               // true si la sesión se cerró por caducidad
   me = signal<{ name: string; role: string } | null>(null);
   pages = signal<Record<string, boolean>>({});
   cats = signal<Cat[]>([]);
@@ -34,16 +39,34 @@ export class Api {
     return data as T;
   }
   mediaUrl(path: string) { return `${SUPABASE_URL}/storage/v1/object/public/resultados/${encodeURIComponent(path)}`; }
-  saved(): string | null { try { return localStorage.getItem('ca_code'); } catch { return null; } }
-  async login(code: string) {
+  // Código guardado en este navegador, solo si la sesión no ha caducado
+  saved(): string | null {
+    try {
+      const c = localStorage.getItem('ca_code');
+      const e = Number(localStorage.getItem('ca_exp') ?? 0);
+      if (c && e > Date.now()) { this.exp = e; return c; }
+      if (c) { this.clearStore(); this.expired.set(true); }
+    } catch { /* sin almacenamiento */ }
+    return null;
+  }
+  private clearStore() { try { localStorage.removeItem('ca_code'); localStorage.removeItem('ca_exp'); } catch { /* */ } }
+  // renew=true: entrada con el código escrito (empiezan 30 min nuevos). false: se recupera la sesión guardada y conserva su caducidad.
+  async login(code: string, renew = true) {
     this.code = code;
     try {
       const d = await this.rpc('bootstrap');
-      try { localStorage.setItem('ca_code', code); } catch { /* sin almacenamiento */ }
+      if (renew || !this.exp) this.exp = Date.now() + SESSION_MS;
+      try { localStorage.setItem('ca_code', code); localStorage.setItem('ca_exp', String(this.exp)); } catch { /* sin almacenamiento */ }
       this.pages.set(d.pages ?? {}); this.cats.set(d.cats); this.me.set({ name: d.name, role: d.role });
+      this.expired.set(false);
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.expire(), Math.max(0, this.exp - Date.now()));
     } catch (e) { this.code = ''; throw e; }
   }
-  logout() { this.code = ''; try { localStorage.removeItem('ca_code'); } catch { /* */ } this.me.set(null); this.tab.set(''); }
+  logout() { clearTimeout(this.timer); this.code = ''; this.exp = 0; this.clearStore(); this.me.set(null); this.tab.set(''); this.expired.set(false); }
+  private expire() { this.logout(); this.expired.set(true); }
+  // Se llama al volver a la pestaña y cada 30 s: los temporizadores se retrasan si el equipo duerme o la pestaña está en segundo plano
+  checkExpiry() { if (this.me() && Date.now() >= this.exp) this.expire(); }
   async refresh() {
     if (!this.code) return;
     try { const d = await this.rpc('bootstrap'); this.pages.set(d.pages ?? {}); this.cats.set(d.cats); } catch { /* se reintenta en el siguiente ciclo */ }

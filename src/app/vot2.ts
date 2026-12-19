@@ -1,12 +1,13 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Api, MediaItem, group, mediaBy, mkey } from './api';
 import { Art } from './art';
+import { Carousel } from './carousel';
 import { Viewer } from './viewer';
 
 interface Fin { id: number; category_id: number; name: string; }
 
 @Component({
-  selector: 'app-vot2', imports: [Art, Viewer],
+  selector: 'app-vot2', imports: [Art, Carousel, Viewer],
   template: `
   @if (cats().length) {
     <div class="gbar d-flex flex-wrap align-items-center justify-content-between gap-2 rounded px-3 py-2 mt-2">
@@ -31,18 +32,20 @@ interface Fin { id: number; category_id: number; name: string; }
       @let c = cats()[idx()];
       <h2 class="hero">{{ c.name }}</h2>
       <p class="sub">{{ c.description }}</p>
-      <div class="row row-cols-2 row-cols-md-4 g-3">
-        @for (f of fin()[c.id]; track f.id) {
-          <div class="col">
-            <div class="fcard" [class.sel]="mine()[c.id] === f.id" [class.dim]="mine()[c.id] && mine()[c.id] !== f.id">
-              <app-art [name]="f.name" [items]="items(f)" (open)="viewer.set(f)" />
-              <strong>{{ f.name }}</strong>
-              <button type="button" class="btn w-100 mt-2 text-uppercase fw-semibold" [class.btn-primary]="mine()[c.id] === f.id" [class.btn-outline-primary]="mine()[c.id] !== f.id"
-                      [attr.aria-pressed]="mine()[c.id] === f.id" [disabled]="prog().open" (click)="vote(c.id, f.id)">{{ mine()[c.id] === f.id ? '✓ Tu voto' : 'Votar' }}</button>
+      @for (cc of [c]; track cc.id) {
+        <app-carousel>
+          @for (f of fin()[c.id]; track f.id) {
+            <div class="car-item">
+              <div class="fcard" [class.sel]="mine()[c.id] === f.id" [class.dim]="mine()[c.id] && mine()[c.id] !== f.id">
+                <app-art [name]="f.name" [items]="items(f)" (open)="viewer.set(f)" />
+                <strong>{{ f.name }}</strong>
+                <button type="button" class="btn w-100 mt-2 text-uppercase fw-semibold" [class.btn-primary]="mine()[c.id] === f.id" [class.btn-outline-primary]="mine()[c.id] !== f.id"
+                        [attr.aria-pressed]="mine()[c.id] === f.id" [disabled]="prog().open" (click)="vote(c.id, f.id)">{{ mine()[c.id] === f.id ? '✓ Tu voto' : 'Votar' }}</button>
+              </div>
             </div>
-          </div>
-        }
-      </div>
+          }
+        </app-carousel>
+      }
       @if (msg().t) { <div class="form-text mt-3" [class.text-danger]="msg().e" [class.text-primary]="!msg().e">{{ msg().t }}</div> }
     }
   } @else { <p class="text-body-secondary">Aún no hay finalistas.</p> }

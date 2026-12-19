@@ -30,15 +30,24 @@ interface Prog { done: number; total: number; manual: boolean; all: boolean; ope
       <h2>{{ c.name }}</h2>
       <p class="text-body-secondary small">{{ summary(c.id) }}</p>
       <datalist [id]="'dl' + c.id">@for (x of cand()[c.id] ?? []; track x.nominee) { <option [value]="x.nominee">{{ x.n }} nominaciones</option> }</datalist>
-      @for (i of idx; track i) { <input type="text" class="form-control mb-2" maxlength="80" [attr.list]="'dl' + c.id" [placeholder]="'Finalista ' + (i + 1)" [(ngModel)]="v[c.id][i]"> }
-      <button class="btn btn-primary mt-1" (click)="save(c.id)">Guardar finalistas</button>
+      @for (name of v[c.id]; track $index; let i = $index) {
+        <div class="input-group mb-2">
+          <input type="text" class="form-control" maxlength="80" [attr.list]="'dl' + c.id" [placeholder]="'Finalista ' + (i + 1)" [attr.aria-label]="'Finalista ' + (i + 1)"
+                 [ngModel]="name" (ngModelChange)="v[c.id][i] = $event">
+          <button type="button" class="btn btn-outline-danger" (click)="remove(c.id, i)" [attr.aria-label]="'Quitar finalista ' + (i + 1)">✕</button>
+        </div>
+      }
+      <div class="d-flex flex-wrap gap-2 mt-1">
+        <button type="button" class="btn btn-outline-primary" (click)="add(c.id)">＋ Añadir finalista</button>
+        <button type="button" class="btn btn-primary" (click)="save(c.id)">Guardar finalistas</button>
+      </div>
       @if (msg()[c.id]; as m) { <div class="form-text mt-2" [class.text-danger]="m.e" [class.text-primary]="!m.e">{{ m.t }}</div> }
     </div></div>
   }`,
 })
 export class Admin implements OnInit {
   api = inject(Api);
-  labels = LABELS; idx = [0, 1, 2, 3];
+  labels = LABELS;
   keys = ['votacion_1', 'resultado_1', 'votacion_2', 'resultado_2'];
   cand = signal<Record<number, { nominee: string; n: number }[]>>({});
   prog = signal<Prog | null>(null);
@@ -49,8 +58,8 @@ export class Admin implements OnInit {
   async ngOnInit() {
     const [cd, fi] = await Promise.all([this.api.rpc<any[]>('admin_candidates'), this.api.rpc<any[]>('get_finalists')]);
     this.cand.set(group(cd ?? [], 'category_id'));
-    const seen: Record<number, number> = {};
-    for (const f of fi ?? []) { const n = seen[f.category_id] ?? 0; if (n < 4 && this.v[f.category_id]) this.v[f.category_id][n] = f.name; seen[f.category_id] = n + 1; }
+    const byCat = group(fi ?? [], 'category_id');
+    for (const c of this.api.cats()) if (byCat[c.id]?.length) this.v[c.id] = byCat[c.id].map(f => f.name);
     await this.loadProg();
   }
   private async loadProg() { try { this.prog.set(await this.api.rpc<Prog>('vote_progress')); } catch { this.prog.set(null); } }
@@ -64,8 +73,15 @@ export class Admin implements OnInit {
       await this.api.refresh(); await this.loadProg();
     } catch (e) { el.checked = !el.checked; this.perr.set((e as Error).message); }
   }
+  add(cat: number) { this.v[cat].push(''); }
+  remove(cat: number, i: number) { this.v[cat].splice(i, 1); }
   async save(cat: number) {
-    try { await this.api.rpc('admin_set_finalists', { cat, names: this.v[cat].map(s => s.trim()).filter(Boolean) }); this.msg.update(m => ({ ...m, [cat]: { t: 'Guardado', e: false } })); await this.loadProg(); }
+    const names = this.v[cat].map(s => s.trim()).filter(Boolean);
+    try {
+      await this.api.rpc('admin_set_finalists', { cat, names });
+      this.v[cat] = names.length ? names : [''];
+      this.msg.update(m => ({ ...m, [cat]: { t: `Guardado: ${names.length} finalistas`, e: false } })); await this.loadProg();
+    }
     catch (e) { this.msg.update(m => ({ ...m, [cat]: { t: (e as Error).message, e: true } })); }
   }
 }

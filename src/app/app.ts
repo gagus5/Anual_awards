@@ -44,6 +44,7 @@ import { Medios } from './medios';
         </div>
         <div class="form-text">{{ len() }} caracteres</div>
         <button class="btn btn-primary btn-lg w-100 mt-3" [disabled]="busy()" (click)="enter(inp.value)">Entrar</button>
+        @if (api.expired()) { <div class="alert alert-warning mt-3 mb-0 py-2" role="status">Tu sesión ha caducado (30 minutos). Vuelve a introducir tu código.</div> }
         @if (err()) { <div class="alert alert-danger mt-3 mb-0 py-2" role="alert">{{ err() }}</div> }
       </div></div>
     </main>
@@ -54,13 +55,14 @@ export class App implements OnInit {
   labels = LABELS;
   err = signal(''); busy = signal(false); visible = signal(false); len = signal(0);
   ngOnInit() {
-    const c = this.api.saved(); if (c) this.enter(c, true);
-    setInterval(() => { if (this.api.me()) this.api.refresh(); }, 30000);   // detecta cuando se abren los resultados
+    const c = this.api.saved(); if (c) this.enter(c, true, false);
+    document.addEventListener('visibilitychange', () => this.api.checkExpiry());
+    setInterval(() => { this.api.checkExpiry(); if (this.api.me()) this.api.refresh(); }, 30000);   // caducidad y apertura de resultados
   }
-  async enter(code: string, silent = false) {
+  async enter(code: string, silent = false, renew = true) {
     code = code.trim(); if (!code) return;
     this.busy.set(true); this.err.set('');
-    try { await this.api.login(code); }
+    try { await this.api.login(code, renew); }
     catch (e) { const m = (e as Error).message; if (!silent || /válido/.test(m)) this.err.set(/válido/.test(m) ? 'Código no válido.' : `No se pudo conectar: ${m}`); }
     this.busy.set(false);
   }

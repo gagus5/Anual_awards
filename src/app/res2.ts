@@ -1,13 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Api, MediaItem, group, mediaBy, mkey } from './api';
 import { Art } from './art';
+import { Carousel } from './carousel';
 import { confetti } from './confetti';
 import { Viewer } from './viewer';
 
 interface Row { category_id: number; name: string; votes: number; }
 
 @Component({
-  selector: 'app-res2', imports: [Art, Viewer],
+  selector: 'app-res2', imports: [Art, Carousel, Viewer],
   template: `
   @if (err()) { <div class="alert alert-danger">{{ err() }}</div> }
   @if (cats().length) {
@@ -29,20 +30,22 @@ interface Row { category_id: number; name: string; votes: number; }
       <h2 class="hero">{{ c.name }}</h2>
       <p class="sub">{{ c.description }}</p>
       @if (s === 0) { <button class="btn btn-primary btn-lg mb-4" (click)="reveal(c.id)">Revelar ganador</button> }
-      <div class="row row-cols-2 row-cols-md-4 g-3 mt-2">
-        @for (x of sorted(r); track x.name) {
-          <div class="col">
-            <div class="fcard" [class.win]="s === 3 && x.name === r[0].name" [class.lost]="s === 3 && x.name !== r[0].name">
-              <app-art [name]="x.name" [items]="items(c.id, x.name)" (open)="viewer.set({ cat: c.id, name: x.name })">
-                @if (s === 3) {
-                  <span class="tag">{{ x.name === r[0].name ? 'Ganador' : 'Votación cerrada' }}<b class="votes" [attr.aria-label]="x.votes + ' votos'">🗳 {{ x.votes }}</b></span>
-                }
-              </app-art>
-              <strong>{{ x.name }}</strong>
+      @for (cc of [c]; track cc.id) {
+        <app-carousel>
+          @for (x of sorted(r); track x.name) {
+            <div class="car-item">
+              <div class="fcard" [class.win]="s === 3 && x.name === r[0].name" [class.lost]="s === 3 && x.name !== r[0].name">
+                <app-art [name]="x.name" [items]="items(c.id, x.name)" (open)="viewer.set({ cat: c.id, name: x.name })">
+                  @if (s === 3) {
+                    <span class="tag">{{ x.name === r[0].name ? 'Ganador' : 'Votación cerrada' }}<b class="votes" [attr.aria-label]="x.votes + ' votos'">🗳 {{ x.votes }}</b></span>
+                  }
+                </app-art>
+                <strong>{{ x.name }}</strong>
+              </div>
             </div>
-          </div>
-        }
-      </div>
+          }
+        </app-carousel>
+      }
     }
   } @else if (!err()) { <p class="text-body-secondary">Aún no hay finalistas.</p> }
 
