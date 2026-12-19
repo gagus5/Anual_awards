@@ -29,19 +29,14 @@ interface Row { category_id: number; name: string; votes: number; }
       <h2 class="hero">{{ c.name }}</h2>
       <p class="sub">{{ c.description }}</p>
       @if (s === 0) { <button class="btn btn-primary btn-lg mb-4" (click)="reveal(c.id)">Revelar ganador</button> }
-      @else {
-        <div class="podium">
-          @if (r[1]) { <div class="step" [class.hide]="s < 2"><div class="nm">{{ r[1].name }}</div><div class="bar" [style.height.px]="s >= 2 ? 140 : 0">🥈</div></div> }
-          <div class="step w" [class.hide]="s < 3"><div class="nm">{{ r[0].name }}</div><div class="bar" [style.height.px]="s >= 3 ? 190 : 0">🥇</div></div>
-          @if (r[2]) { <div class="step" [class.hide]="s < 1"><div class="nm">{{ r[2].name }}</div><div class="bar" [style.height.px]="s >= 1 ? 100 : 0">🥉</div></div> }
-        </div>
-      }
       <div class="row row-cols-2 row-cols-md-4 g-3 mt-2">
         @for (x of sorted(r); track x.name) {
           <div class="col">
             <div class="fcard" [class.win]="s === 3 && x.name === r[0].name" [class.lost]="s === 3 && x.name !== r[0].name">
               <app-art [name]="x.name" [items]="items(c.id, x.name)" (open)="viewer.set({ cat: c.id, name: x.name })">
-                @if (s === 3) { <span class="tag">{{ x.name === r[0].name ? 'Ganador' : 'Votación cerrada' }}</span> }
+                @if (s === 3) {
+                  <span class="tag">{{ x.name === r[0].name ? 'Ganador' : 'Votación cerrada' }}<b class="votes" [attr.aria-label]="x.votes + ' votos'">🗳 {{ x.votes }}</b></span>
+                }
               </app-art>
               <strong>{{ x.name }}</strong>
             </div>
@@ -74,9 +69,7 @@ export class Res2 implements OnInit {
     } catch (e) { this.err.set((e as Error).message); }
   }
   reveal(id: number) {
-    [1, 2, 3].forEach((n, i) => setTimeout(() => {
-      this.step.update(s => ({ ...s, [id]: n }));
-      if (n === 3) setTimeout(confetti, 900);
-    }, i * 1600));
+    this.step.update(s => ({ ...s, [id]: 3 }));
+    setTimeout(confetti, 400);
   }
 }
