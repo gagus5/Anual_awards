@@ -5,14 +5,14 @@ import { Viewer } from './viewer';
 
 interface Fin { id: number; category_id: number; name: string; }
 interface Row extends MediaItem { id: number; }
-const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3' };
 
 @Component({
   selector: 'app-medios', imports: [Art, Viewer],
   template: `
   <div class="card mb-3"><div class="card-body">
     <h2>Medios de los finalistas</h2>
-    <p class="text-body-secondary">Arrastra un archivo sobre la tarjeta o usa el botón. Imágenes PNG, JPG, WebP o GIF; vídeos MP4 o WebM; máximo 50 MB cada uno.
+    <p class="text-body-secondary">Arrastra un archivo sobre la tarjeta o usa el botón. Imágenes PNG, JPG, WebP o GIF; vídeos MP4 o WebM; audio MP3; máximo 50 MB cada uno.
       La primera imagen es la portada y el primer vídeo es la vista previa (con sonido al pasar el ratón).</p>
     <div class="btn-group" role="group">
       <button class="btn" [class.btn-primary]="target() === 0" [class.btn-outline-primary]="target() !== 0" (click)="setTarget(0)">Tarjetas de votación</button>
@@ -32,6 +32,11 @@ const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', '
                 @for (m of items(f); track m.id) {
                   <div class="th">
                     @if (m.kind === 'video') { <video playsinline preload="metadata" [src]="api.mediaUrl(m.path) + '#t=0.1'" (mouseenter)="hover($event, true)" (mouseleave)="hover($event, false)"></video> }
+                    @else if (m.kind === 'audio') {
+                      <div class="d-flex align-items-center justify-content-center h-100 fs-4" (mouseenter)="hover($event, true)" (mouseleave)="hover($event, false)">
+                        🎵<audio preload="none" [src]="api.mediaUrl(m.path)"></audio>
+                      </div>
+                    }
                     @else { <img loading="lazy" [src]="api.mediaUrl(m.path)" alt=""> }
                     <button type="button" class="x" (click)="remove(m)" aria-label="Quitar archivo">✕</button>
                   </div>
@@ -39,8 +44,8 @@ const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', '
               </div>
             }
             <label class="upl mt-2" [class.busy]="busy()[f.id]">
-              <input type="file" class="sr" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" [disabled]="!!busy()[f.id]" (change)="pick($event, f)">
-              {{ busy()[f.id] || '＋ Subir imagen o vídeo' }}
+              <input type="file" class="sr" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,.mp3" [disabled]="!!busy()[f.id]" (change)="pick($event, f)">
+              {{ busy()[f.id] || '＋ Subir imagen, vídeo o MP3' }}
             </label>
             @if (msg()[f.id]; as m) { <div class="form-text mt-1" [class.text-danger]="m.e" [class.text-primary]="!m.e">{{ m.t }}</div> }
           </div>
@@ -79,13 +84,13 @@ export class Medios implements OnInit {
   async upload(files: File[], f: Fin) {
     let ok = 0;
     for (const file of files) {
-      const ext = EXT[file.type];
+      const ext = EXT[file.type] ?? (file.name.toLowerCase().endsWith('.mp3') ? 'mp3' : undefined);
       if (!ext) { this.say(f, `Formato no permitido: ${file.name}`, true); continue; }
       if (file.size > 50 * 1024 * 1024) { this.say(f, `${file.name} supera los 50 MB`, true); continue; }
       this.busy.update(b => ({ ...b, [f.id]: `Subiendo ${file.name}…` }));
       try {
         const path = await this.api.rpc<string>('admin_request_upload', { p_target: this.target(), p_cat: f.category_id, p_label: f.name, p_ext: ext });
-        await this.api.upload(path, file);
+        await this.api.upload(path, ext === 'mp3' && file.type !== 'audio/mpeg' ? new File([file], file.name, { type: 'audio/mpeg' }) : file);
         await this.api.rpc('admin_finish_upload', { p_path: path });
         ok++; this.say(f, ok > 1 ? `${ok} archivos subidos ✓` : 'Subido ✓', false);
       } catch (e) { this.say(f, (e as Error).message, true); }

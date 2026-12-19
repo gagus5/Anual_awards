@@ -9,6 +9,7 @@ import { Api, MediaItem } from './api';
       @for (m of items(); track m.path) {
         <figure class="col">
           @if (m.kind === 'video') { <video controls preload="metadata" playsinline [src]="api.mediaUrl(m.path)"></video> }
+          @else if (m.kind === 'audio') { <audio class="w-100" controls preload="metadata" [src]="api.mediaUrl(m.path)"></audio> }
           @else { <img loading="lazy" [src]="api.mediaUrl(m.path)" [alt]="m.caption || m.label || 'Captura'"> }
           @if (m.label || m.caption) { <figcaption>@if (m.label) { <b>{{ m.label }}</b> } {{ m.caption }}</figcaption> }
         </figure>

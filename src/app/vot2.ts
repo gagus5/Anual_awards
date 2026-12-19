@@ -15,6 +15,12 @@ interface Fin { id: number; category_id: number; name: string; }
       <button class="btn btn-link" [disabled]="view() === 'all' || idx() === cats().length - 1" (click)="idx.set(idx() + 1)">Siguiente →</button>
       <span class="cast">Tus votos <b>{{ mineCount() }}/{{ cats().length }}</b> · Han votado <b>{{ prog().done }}/{{ prog().total }}</b></span>
     </div>
+    @if (prog().open) {
+      <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 mb-0" role="status">
+        <span>La votación está cerrada: los resultados ya están publicados.</span>
+        <button class="btn btn-sm btn-primary" (click)="goResults()">Ver resultados</button>
+      </div>
+    }
     @if (view() === 'all') {
       <div class="list-group mt-3">
         @for (c of cats(); track c.id; let i = $index) {
@@ -32,7 +38,7 @@ interface Fin { id: number; category_id: number; name: string; }
               <app-art [name]="f.name" [items]="items(f)" (open)="viewer.set(f)" />
               <strong>{{ f.name }}</strong>
               <button type="button" class="btn w-100 mt-2 text-uppercase fw-semibold" [class.btn-primary]="mine()[c.id] === f.id" [class.btn-outline-primary]="mine()[c.id] !== f.id"
-                      [attr.aria-pressed]="mine()[c.id] === f.id" (click)="vote(c.id, f.id)">{{ mine()[c.id] === f.id ? '✓ Tu voto' : 'Votar' }}</button>
+                      [attr.aria-pressed]="mine()[c.id] === f.id" [disabled]="prog().open" (click)="vote(c.id, f.id)">{{ mine()[c.id] === f.id ? '✓ Tu voto' : 'Votar' }}</button>
             </div>
           </div>
         }
@@ -42,7 +48,7 @@ interface Fin { id: number; category_id: number; name: string; }
   } @else { <p class="text-body-secondary">Aún no hay finalistas.</p> }
 
   @if (viewer(); as vw) {
-    <app-viewer [title]="vw.name" [items]="items(vw)" [voteLabel]="mine()[vw.category_id] === vw.id ? '✓ Tu voto' : 'Votar'"
+    <app-viewer [title]="vw.name" [items]="items(vw)" [voteLabel]="prog().open ? null : (mine()[vw.category_id] === vw.id ? '✓ Tu voto' : 'Votar')"
                 (closed)="viewer.set(null)" (vote)="voteFromViewer(vw)" />
   }`,
 })
@@ -65,21 +71,24 @@ export class Vot2 implements OnInit {
     this.fin.set(group(f ?? [], 'category_id'));
     this.mine.set(Object.fromEntries((v ?? []).map(x => [x.category_id, x.finalist_id])));
     try { this.media.set(mediaBy(await this.api.rpc<MediaItem[]>('get_media', { p_result: 0 }) ?? [])); } catch { /* sin media_votacion.sql */ }
-    await this.progress();
+    await this.progress(false);
   }
-  private async progress() {
+  // Solo se redirige a los resultados si ESTE voto es el que los abre (el último de todos).
+  private async progress(afterVote: boolean) {
     try {
+      const was = this.prog().open;
       const p = await this.api.rpc<{ done: number; total: number; open: boolean }>('vote_progress');
       this.prog.set(p);
-      if (p.open) { await this.api.refresh(); this.api.tab.set('resultado_2'); }
+      if (afterVote && p.open && !was) await this.goResults();
     } catch { /* ignorar */ }
   }
+  async goResults() { await this.api.refresh(); this.api.tab.set('resultado_2'); }
   async vote(cat: number, fin: number) {
     try {
       await this.api.rpc('cast_vote', { cat, fin });
       this.mine.update(m => ({ ...m, [cat]: fin }));
       this.msg.set({ t: 'Voto guardado', e: false });
-      await this.progress();
+      await this.progress(true);
     } catch (e) { this.msg.set({ t: (e as Error).message, e: true }); }
   }
   async voteFromViewer(f: Fin) { await this.vote(f.category_id, f.id); this.viewer.set(null); }

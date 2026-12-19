@@ -19,11 +19,18 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
           <video #vid autoplay playsinline [src]="api.mediaUrl(m.path)" (click)="toggle()"
                  (loadedmetadata)="dur.set($any($event.target).duration)" (timeupdate)="now.set($any($event.target).currentTime)"
                  (play)="playing.set(true)" (pause)="playing.set(false)" (volumechange)="muted.set($any($event.target).muted)"></video>
+        } @else if (m.kind === 'audio') {
+          <div class="text-center text-body-secondary" (click)="toggle()">
+            <div class="display-1" aria-hidden="true">🎵</div>
+            <audio #vid autoplay [src]="api.mediaUrl(m.path)"
+                   (loadedmetadata)="dur.set($any($event.target).duration)" (timeupdate)="now.set($any($event.target).currentTime)"
+                   (play)="playing.set(true)" (pause)="playing.set(false)" (volumechange)="muted.set($any($event.target).muted)"></audio>
+          </div>
         } @else { <img class="vimg" [src]="api.mediaUrl(m.path)" [alt]="m.caption || title()"> }
       }
     </div>
     <div class="vbar d-flex align-items-center gap-2 p-3">
-      @if (cur()[0]?.kind === 'video') {
+      @if (isMedia()) {
         <button class="btn btn-sm btn-outline-light" (click)="seek(-10)" aria-label="Retroceder 10 segundos">⏪ 10</button>
         <button class="btn btn-sm btn-outline-light" (click)="toggle()" [attr.aria-label]="playing() ? 'Pausa' : 'Reproducir'">{{ playing() ? '⏸' : '▶' }}</button>
         <button class="btn btn-sm btn-outline-light" (click)="seek(10)" aria-label="Adelantar 10 segundos">10 ⏩</button>
@@ -46,10 +53,12 @@ export class Viewer implements OnInit, AfterViewInit, OnDestroy {
   vote = output<void>();
   i = signal(0); now = signal(0); dur = signal(0); playing = signal(false); muted = signal(false);
   root = viewChild.required<ElementRef<HTMLElement>>('root');
-  vid = viewChild<ElementRef<HTMLVideoElement>>('vid');
+  vid = viewChild<ElementRef<HTMLMediaElement>>('vid');
   cur = computed(() => { const m = this.items()[this.i()]; return m ? [m] : []; });
 
-  ngOnInit() { const vi = this.items().findIndex(m => m.kind === 'video'); this.i.set(vi >= 0 ? vi : 0); }
+  isMedia = computed(() => { const k = this.cur()[0]?.kind; return k === 'video' || k === 'audio'; });
+
+  ngOnInit() { const vi = this.items().findIndex(m => m.kind === 'video' || m.kind === 'audio'); this.i.set(vi >= 0 ? vi : 0); }
   ngAfterViewInit() {
     document.body.style.overflow = 'hidden';
     const el = this.root().nativeElement;
