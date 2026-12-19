@@ -5,23 +5,25 @@ import { Api, LABELS, group } from './api';
 @Component({
   selector: 'app-admin', imports: [FormsModule],
   template: `
-  <div class="card">
-    <h2>Secciones visibles</h2><p class="d">Activa o desactiva cada apartado.</p>
+  <div class="card mb-3"><div class="card-body">
+    <h2>Secciones visibles</h2><p class="text-body-secondary">Activa o desactiva cada apartado.</p>
     @for (k of keys; track k) {
-      <div class="tog"><span>{{ labels[k] }}</span>
-        <input type="checkbox" [checked]="api.pages()[k]" (change)="toggle(k, $event)"></div>
+      <div class="form-check form-switch fs-5 mb-2">
+        <input class="form-check-input" type="checkbox" role="switch" [id]="'sw' + k" [checked]="api.pages()[k]" (change)="toggle(k, $event)">
+        <label class="form-check-label" [for]="'sw' + k">{{ labels[k] }}</label>
+      </div>
     }
-    <p class="msg err">{{ perr() }}</p>
-  </div>
+    @if (perr()) { <div class="text-danger small">{{ perr() }}</div> }
+  </div></div>
   @for (c of api.cats(); track c.id) {
-    <div class="card">
+    <div class="card mb-3"><div class="card-body">
       <h2>{{ c.name }}</h2>
-      <p class="d">{{ summary(c.id) }}</p>
+      <p class="text-body-secondary small">{{ summary(c.id) }}</p>
       <datalist [id]="'dl' + c.id">@for (x of cand()[c.id] ?? []; track x.nominee) { <option [value]="x.nominee">{{ x.n }} nominaciones</option> }</datalist>
-      @for (i of idx; track i) { <input type="text" maxlength="80" [attr.list]="'dl' + c.id" [placeholder]="'Finalista ' + (i + 1)" [(ngModel)]="v[c.id][i]"> }
-      <button class="btn" (click)="save(c.id)">Guardar finalistas</button>
-      <p class="msg" [class.err]="msg()[c.id]?.e" [class.ok]="msg()[c.id] && !msg()[c.id].e">{{ msg()[c.id]?.t }}</p>
-    </div>
+      @for (i of idx; track i) { <input type="text" class="form-control mb-2" maxlength="80" [attr.list]="'dl' + c.id" [placeholder]="'Finalista ' + (i + 1)" [(ngModel)]="v[c.id][i]"> }
+      <button class="btn btn-primary mt-1" (click)="save(c.id)">Guardar finalistas</button>
+      @if (msg()[c.id]; as m) { <div class="form-text mt-2" [class.text-danger]="m.e" [class.text-primary]="!m.e">{{ m.t }}</div> }
+    </div></div>
   }`,
 })
 export class Admin implements OnInit {

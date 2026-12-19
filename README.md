@@ -6,6 +6,7 @@ Premios del conclave: Angular + Supabase, desplegado en GitHub Pages.
    Después ejecuta `votacion_automatica.sql` (publica los ganadores solos cuando todos han votado).
    Y `media_votacion.sql` (imágenes y clips de las tarjetas de la votación final).
    Y `media_admin.sql` (pantalla Medios: subida de archivos desde la web, solo admins).
+   Y `resultados_media.sql` (el resultado final reutiliza las imágenes de la votación si no hay otras).
 3. En GitHub: Settings → Secrets and variables → Actions → New repository secret. Crea `SUPABASE_URL` (https://xxxx.supabase.co) y `SUPABASE_ANON_KEY`. El despliegue genera `config.ts` con ellos; no hace falta escribirlos en el repo. (Solo para desarrollo local, edita `src/app/config.ts` sin subirlo.)
 4. Settings → Pages → Source: **GitHub Actions**. Cada push a `main` publica la web.
 5. En local: `npm install && npm start`.

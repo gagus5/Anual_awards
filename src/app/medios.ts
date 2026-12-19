@@ -1,96 +1,81 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Api, group } from './api';
+import { Api, MediaItem, group, mediaBy, mkey } from './api';
+import { Art, hoverPreview } from './art';
+import { Viewer } from './viewer';
 
 interface Fin { id: number; category_id: number; name: string; }
-interface Row { id: number; category_id: number; label: string; kind: string; path: string; }
+interface Row extends MediaItem { id: number; }
 const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm' };
-const key = (s: string) => s.trim().toLowerCase();
 
 @Component({
-  selector: 'app-medios',
+  selector: 'app-medios', imports: [Art, Viewer],
   template: `
-  <div class="card">
+  <div class="card mb-3"><div class="card-body">
     <h2>Medios de los finalistas</h2>
-    <p class="d">Arrastra un archivo sobre la tarjeta o usa el botón. Imágenes PNG, JPG, WebP o GIF; vídeos MP4 o WebM; máximo 50 MB cada uno.
-      La primera imagen es la portada y el primer vídeo es la vista previa.</p>
-    <div class="seg">
-      <button [class.on]="target() === 0" (click)="setTarget(0)">Tarjetas de votación</button>
-      <button [class.on]="target() === 2" (click)="setTarget(2)">Resultado final</button>
+    <p class="text-body-secondary">Arrastra un archivo sobre la tarjeta o usa el botón. Imágenes PNG, JPG, WebP o GIF; vídeos MP4 o WebM; máximo 50 MB cada uno.
+      La primera imagen es la portada y el primer vídeo es la vista previa (con sonido al pasar el ratón).</p>
+    <div class="btn-group" role="group">
+      <button class="btn" [class.btn-primary]="target() === 0" [class.btn-outline-primary]="target() !== 0" (click)="setTarget(0)">Tarjetas de votación</button>
+      <button class="btn" [class.btn-primary]="target() === 2" [class.btn-outline-primary]="target() !== 2" (click)="setTarget(2)">Resultado final</button>
     </div>
-  </div>
+  </div></div>
   @for (c of cats(); track c.id) {
     <h2 class="hero small">{{ c.name }}</h2>
-    <div class="cards">
+    <div class="row row-cols-2 row-cols-md-4 g-3">
       @for (f of fin()[c.id]; track f.id) {
-        <div class="fcard" [class.drop]="over() === f.id"
-             (dragover)="$event.preventDefault(); over.set(f.id)" (dragleave)="over.set(0)" (drop)="drop($event, f)">
-          <div class="art" [class.nocv]="!cover(f)" (mouseenter)="hover($event, true)" (mouseleave)="hover($event, false)">
-            @if (cover(f); as img) { <img class="cv" [src]="api.mediaUrl(img.path)" alt=""> }
-            @else if (!clip(f)) { <span class="ini">{{ f.name.charAt(0) }}</span> }
-            @if (clip(f); as cl) { <video class="pv" muted loop playsinline preload="metadata" [src]="api.mediaUrl(cl.path) + '#t=0.1'"></video> }
+        <div class="col">
+          <div class="fcard" [class.drop]="over() === f.id" (dragover)="$event.preventDefault(); over.set(f.id)" (dragleave)="over.set(0)" (drop)="drop($event, f)">
+            <app-art [name]="f.name" [items]="items(f)" (open)="viewer.set(f)" />
+            <strong>{{ f.name }}</strong>
+            @if (items(f).length) {
+              <div class="d-flex flex-wrap gap-1 mt-2">
+                @for (m of items(f); track m.id) {
+                  <div class="th">
+                    @if (m.kind === 'video') { <video playsinline preload="metadata" [src]="api.mediaUrl(m.path) + '#t=0.1'" (mouseenter)="hover($event, true)" (mouseleave)="hover($event, false)"></video> }
+                    @else { <img loading="lazy" [src]="api.mediaUrl(m.path)" alt=""> }
+                    <button type="button" class="x" (click)="remove(m)" aria-label="Quitar archivo">✕</button>
+                  </div>
+                }
+              </div>
+            }
+            <label class="upl mt-2" [class.busy]="busy()[f.id]">
+              <input type="file" class="sr" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" [disabled]="!!busy()[f.id]" (change)="pick($event, f)">
+              {{ busy()[f.id] || '＋ Subir imagen o vídeo' }}
+            </label>
+            @if (msg()[f.id]; as m) { <div class="form-text mt-1" [class.text-danger]="m.e" [class.text-primary]="!m.e">{{ m.t }}</div> }
           </div>
-          <strong>{{ f.name }}</strong>
-          @if (items(f).length) {
-            <div class="thumbs">
-              @for (m of items(f); track m.id) {
-                <div class="th">
-                  @if (m.kind === 'video') {
-                    <video muted playsinline preload="metadata" [src]="api.mediaUrl(m.path) + '#t=0.1'" (mouseenter)="hover($event, true)" (mouseleave)="hover($event, false)"></video>
-                  } @else { <img loading="lazy" [src]="api.mediaUrl(m.path)" alt=""> }
-                  <button type="button" class="x" (click)="remove(m)" aria-label="Quitar archivo">✕</button>
-                </div>
-              }
-            </div>
-          }
-          <label class="upl" [class.busy]="busy()[f.id]">
-            <input type="file" class="sr" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" [disabled]="!!busy()[f.id]" (change)="pick($event, f)">
-            {{ busy()[f.id] || '＋ Subir imagen o vídeo' }}
-          </label>
-          <p class="msg" [class.err]="msg()[f.id]?.e" [class.ok]="msg()[f.id] && !msg()[f.id].e">{{ msg()[f.id]?.t }}</p>
         </div>
       }
     </div>
-  } @empty { <p class="msg">Primero elige los finalistas en la pestaña Admin.</p> }`,
+  } @empty { <p class="text-body-secondary">Primero elige los finalistas en la pestaña Admin.</p> }
+
+  @if (viewer(); as vw) { <app-viewer [title]="vw.name" [items]="items(vw)" (closed)="viewer.set(null)" /> }`,
 })
 export class Medios implements OnInit {
   api = inject(Api);
+  hover = hoverPreview;
   target = signal<0 | 2>(0);
   fin = signal<Record<number, Fin[]>>({});
   media = signal<Record<string, Row[]>>({});
   busy = signal<Record<number, string>>({});
   msg = signal<Record<number, { t: string; e: boolean }>>({});
   over = signal(0);
+  viewer = signal<Fin | null>(null);
   cats = computed(() => this.api.cats().filter(c => this.fin()[c.id]?.length));
-
-  items(f: Fin): Row[] { return this.media()[`${f.category_id}|${key(f.name)}`] ?? []; }
-  cover(f: Fin) { return this.items(f).find(m => m.kind === 'imagen'); }
-  clip(f: Fin) { return this.items(f).find(m => m.kind === 'video'); }
+  items(f: Fin): Row[] { return this.media()[mkey(f.category_id, f.name)] ?? []; }
 
   async ngOnInit() {
-    const f = await this.api.rpc<Fin[]>('get_finalists');
-    this.fin.set(group(f ?? [], 'category_id'));
+    this.fin.set(group(await this.api.rpc<Fin[]>('get_finalists') ?? [], 'category_id'));
     await this.load();
   }
   async load() {
-    try {
-      const rows = await this.api.rpc<Row[]>('admin_media', { p_target: this.target() });
-      const by: Record<string, Row[]> = {};
-      for (const r of rows ?? []) (by[`${r.category_id}|${key(r.label)}`] ||= []).push(r);
-      this.media.set(by);
-    } catch { this.media.set({}); }
+    try { this.media.set(mediaBy(await this.api.rpc<Row[]>('admin_media', { p_target: this.target() }) ?? [])); } catch { this.media.set({}); }
   }
   setTarget(t: 0 | 2) { this.target.set(t); this.load(); }
-
-  hover(ev: Event, on: boolean) {
-    const el = ev.currentTarget as HTMLElement;
-    const v = el instanceof HTMLVideoElement ? el : el.querySelector('video');
-    if (!v) return;
-    if (on) v.play().catch(() => {}); else { v.pause(); v.currentTime = 0.1; }
-  }
   pick(ev: Event, f: Fin) { const el = ev.target as HTMLInputElement; const files = Array.from(el.files ?? []); el.value = ''; this.upload(files, f); }
   drop(ev: DragEvent, f: Fin) { ev.preventDefault(); this.over.set(0); this.upload(Array.from(ev.dataTransfer?.files ?? []), f); }
-
   private say(f: Fin, t: string, e: boolean) { this.msg.update(m => ({ ...m, [f.id]: { t, e } })); }
+
   async upload(files: File[], f: Fin) {
     let ok = 0;
     for (const file of files) {

@@ -4,6 +4,12 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 
 export interface Cat { id: number; name: string; description: string | null; }
 export interface MediaItem { category_id: number; label: string | null; caption: string | null; kind: string; path: string; }
+export const mkey = (cat: number, name: string) => `${cat}|${name.trim().toLowerCase()}`;
+export function mediaBy<T extends { category_id: number; label: string | null }>(rows: T[]) {
+  const by: Record<string, T[]> = {};
+  for (const r of rows) if (r.label) (by[mkey(r.category_id, r.label)] ||= []).push(r);
+  return by;
+}
 export const LABELS: Record<string, string> = { votacion_1: 'Nominaciones', resultado_1: 'Nominados', votacion_2: 'Votación final', resultado_2: 'Ganadores', admin: 'Admin', medios: 'Medios' };
 export const group = <T extends Record<string, any>>(rows: T[], key: keyof T) =>
   rows.reduce((o, r) => ((o[r[key]] ||= []).push(r), o), {} as Record<number, T[]>);

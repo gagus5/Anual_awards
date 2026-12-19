@@ -6,15 +6,15 @@ import { Api } from './api';
   selector: 'app-vot1', imports: [FormsModule],
   template: `
   @for (c of api.cats(); track c.id) {
-    <div class="card">
+    <div class="card mb-3"><div class="card-body">
       <h2>{{ c.name }}</h2>
-      <p class="d">{{ c.description || 'Hasta 4 nominados, mínimo 1.' }}</p>
+      <p class="text-body-secondary">{{ c.description || 'Hasta 4 nominados, mínimo 1.' }}</p>
       @for (i of idx; track i) {
-        <input type="text" maxlength="80" [placeholder]="i ? 'Opcional' : 'Obligatorio'" [(ngModel)]="v[c.id][i]">
+        <input type="text" class="form-control mb-2" maxlength="80" [placeholder]="i ? 'Opcional' : 'Obligatorio'" [(ngModel)]="v[c.id][i]">
       }
-      <button class="btn" (click)="save(c.id)">Guardar nominaciones</button>
-      <p class="msg" [class.err]="msg()[c.id]?.e" [class.ok]="msg()[c.id] && !msg()[c.id].e">{{ msg()[c.id]?.t }}</p>
-    </div>
+      <button class="btn btn-primary mt-1" (click)="save(c.id)">Guardar nominaciones</button>
+      @if (msg()[c.id]; as m) { <div class="form-text mt-2" [class.text-danger]="m.e" [class.text-primary]="!m.e">{{ m.t }}</div> }
+    </div></div>
   }`,
 })
 export class Vot1 implements OnInit {

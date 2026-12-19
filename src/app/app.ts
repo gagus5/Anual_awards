@@ -11,13 +11,18 @@ import { Medios } from './medios';
   selector: 'app-root', imports: [Vot1, Res1, Vot2, Res2, Admin, Medios],
   template: `
   <canvas id="fx"></canvas>
-  <header><h1>Conclave Awards</h1><p>Los premios que solo entienden los del conclave</p></header>
+  <header class="text-center pt-5 pb-3">
+    <h1 class="brand">Conclave Awards</h1>
+    <p class="text-body-secondary mb-0">Los premios que solo entienden los del conclave</p>
+  </header>
   @if (api.me(); as me) {
-    <nav>
-      @for (t of api.tabs(); track t) { <button [class.on]="t === api.current()" (click)="api.tab.set(t)">{{ labels[t] }}</button> }
-      <button (click)="api.logout()">Salir ({{ me.name }})</button>
+    <nav class="nav nav-pills justify-content-center flex-wrap gap-2 py-3 px-2">
+      @for (t of api.tabs(); track t) {
+        <button class="nav-link border" [class.active]="t === api.current()" (click)="api.tab.set(t)">{{ labels[t] }}</button>
+      }
+      <button class="btn btn-outline-secondary rounded-pill" (click)="api.logout()">Salir ({{ me.name }})</button>
     </nav>
-    <main>
+    <main class="container pb-5">
       @switch (api.current()) {
         @case ('votacion_1') { <app-vot1 /> }
         @case ('resultado_1') { <app-res1 /> }
@@ -25,20 +30,23 @@ import { Medios } from './medios';
         @case ('resultado_2') { <app-res2 /> }
         @case ('admin') { <app-admin /> }
         @case ('medios') { <app-medios /> }
-        @default { <div class="card"><h2>Todo en silencio</h2><p class="d">Ninguna sección está abierta ahora mismo. Vuelve más tarde.</p></div> }
+        @default { <div class="card"><div class="card-body"><h2>Todo en silencio</h2><p class="text-body-secondary mb-0">Ninguna sección está abierta ahora mismo. Vuelve más tarde.</p></div></div> }
       }
     </main>
   } @else {
-    <main><div class="card">
-      <h2>Entra al conclave</h2><p class="d">Pega el código personal que te dieron.</p>
-      <div class="pw">
-        <input #inp [type]="visible() ? 'text' : 'password'" placeholder="Tu código de acceso" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="128" aria-label="Código de acceso" (input)="len.set(inp.value.length)" (keydown.enter)="enter(inp.value)">
-        <button type="button" class="eye" (click)="visible.set(!visible())" [attr.aria-pressed]="visible()" [attr.aria-label]="visible() ? 'Ocultar código' : 'Mostrar código'">{{ visible() ? '🙈' : '👁' }}</button>
-      </div>
-      <p class="d" style="margin:.2rem 0 0">{{ len() }} caracteres</p>
-      <button class="btn" [disabled]="busy()" (click)="enter(inp.value)">Entrar</button>
-      <p class="msg err">{{ err() }}</p>
-    </div></main>
+    <main class="container pb-5" style="max-width:520px">
+      <div class="card"><div class="card-body p-4">
+        <h2>Entra al conclave</h2>
+        <p class="text-body-secondary">Pega el código personal que te dieron.</p>
+        <div class="input-group">
+          <input #inp class="form-control form-control-lg" [type]="visible() ? 'text' : 'password'" placeholder="Tu código de acceso" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="128" aria-label="Código de acceso" (input)="len.set(inp.value.length)" (keydown.enter)="enter(inp.value)">
+          <button type="button" class="btn btn-outline-secondary" (click)="visible.set(!visible())" [attr.aria-pressed]="visible()" [attr.aria-label]="visible() ? 'Ocultar código' : 'Mostrar código'">{{ visible() ? '🙈' : '👁' }}</button>
+        </div>
+        <div class="form-text">{{ len() }} caracteres</div>
+        <button class="btn btn-primary btn-lg w-100 mt-3" [disabled]="busy()" (click)="enter(inp.value)">Entrar</button>
+        @if (err()) { <div class="alert alert-danger mt-3 mb-0 py-2" role="alert">{{ err() }}</div> }
+      </div></div>
+    </main>
   }`,
 })
 export class App implements OnInit {
