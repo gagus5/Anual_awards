@@ -70,7 +70,7 @@ export class Vot2 implements OnInit {
   items(f: Fin): MediaItem[] { return this.media()[mkey(f.category_id, f.name)] ?? []; }
 
   async ngOnInit() {
-    const [f, v] = await Promise.all([this.api.rpc<Fin[]>('get_finalists'), this.api.rpc<{ category_id: number; finalist_id: number }[]>('my_votes')]);
+    const [f, v] = await Promise.all([this.api.rpc<Fin[]>('voting_finalists'), this.api.rpc<{ category_id: number; finalist_id: number }[]>('my_votes')]);
     this.fin.set(group(f ?? [], 'category_id'));
     this.mine.set(Object.fromEntries((v ?? []).map(x => [x.category_id, x.finalist_id])));
     try { this.media.set(mediaBy(await this.api.rpc<MediaItem[]>('get_media', { p_result: 0 }) ?? [])); } catch { /* sin media_votacion.sql */ }
