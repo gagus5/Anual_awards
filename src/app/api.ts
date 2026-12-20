@@ -12,7 +12,7 @@ export function mediaBy<T extends { category_id: number; label: string | null }>
   for (const r of rows) if (r.label) (by[mkey(r.category_id, r.label)] ||= []).push(r);
   return by;
 }
-export const LABELS: Record<string, string> = { votacion_1: 'Nominaciones', resultado_1: 'Nominados', votacion_2: 'Votación final', resultado_2: 'Ganadores', admin: 'Admin', medios: 'Medios' };
+export const LABELS: Record<string, string> = { votacion_1: 'Nominaciones', resultado_1: 'Nominados', votacion_2: 'Votación final', resultado_2: 'Ganadores', admin: 'Admin', usuarios: 'Usuarios', medios: 'Medios' };
 export const group = <T extends Record<string, any>>(rows: T[], key: keyof T) =>
   rows.reduce((o, r) => ((o[r[key]] ||= []).push(r), o), {} as Record<number, T[]>);
 
@@ -23,19 +23,23 @@ export class Api {
   private exp = 0;                       // instante (ms) en que caduca la sesión de este navegador
   private timer?: ReturnType<typeof setTimeout>;
   expired = signal(false);               // true si la sesión se cerró por caducidad
+  blocked = signal(false);               // true si un admin deshabilitó o cambió el código durante la sesión
   me = signal<{ name: string; role: string } | null>(null);
   pages = signal<Record<string, boolean>>({});
   cats = signal<Cat[]>([]);
   tab = signal('');
   tabs = computed(() => {
     const t = ['votacion_1', 'resultado_1', 'votacion_2', 'resultado_2'].filter(k => this.pages()[k]);
-    return this.me()?.role === 'admin' ? [...t, 'admin', 'medios'] : t;
+    return this.me()?.role === 'admin' ? [...t, 'admin', 'usuarios', 'medios'] : t;
   });
   current = computed(() => (this.tabs().includes(this.tab()) ? this.tab() : this.tabs()[0] ?? ''));
 
   async rpc<T = any>(fn: string, args: object = {}): Promise<T> {
     const { data, error } = await this.sb.rpc(fn, { p_code: this.code, ...args });
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (this.me() && /deshabilitado|Código no válido/i.test(error.message)) { this.logout(); this.blocked.set(true); }   // código deshabilitado o cambiado en plena sesión
+      throw new Error(error.message);
+    }
     return data as T;
   }
   mediaUrl(path: string) { return `${SUPABASE_URL}/storage/v1/object/public/resultados/${encodeURIComponent(path)}`; }
@@ -63,7 +67,7 @@ export class Api {
       this.timer = setTimeout(() => this.expire(), Math.max(0, this.exp - Date.now()));
     } catch (e) { this.code = ''; throw e; }
   }
-  logout() { clearTimeout(this.timer); this.code = ''; this.exp = 0; this.clearStore(); this.me.set(null); this.tab.set(''); this.expired.set(false); }
+  logout() { clearTimeout(this.timer); this.code = ''; this.exp = 0; this.clearStore(); this.me.set(null); this.tab.set(''); this.expired.set(false); this.blocked.set(false); }
   private expire() { this.logout(); this.expired.set(true); }
   // Se llama al volver a la pestaña y cada 30 s: los temporizadores se retrasan si el equipo duerme o la pestaña está en segundo plano
   checkExpiry() { if (this.me() && Date.now() >= this.exp) this.expire(); }
